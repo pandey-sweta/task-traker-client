@@ -17,8 +17,18 @@ export const TaskDetailScreen = ({ route, navigation }: any) => {
   const { colors, spacing, typography } = useTheme();
   const isOnline = useAppSelector((state) => state.ui.isOnline);
 
-  const { data: task, isLoading, isError, error } = useGetTaskQuery(taskId);
+  const { data: response, isLoading, isError, error } = useGetTaskQuery(taskId);
   const [deleteTask, { isLoading: isDeleting }] = useDeleteTaskMutation();
+
+  // Debug logging
+  console.log('============ TASK DETAIL SCREEN ============');
+  console.log('Task ID from params:', taskId);
+  console.log('isLoading:', isLoading);
+  console.log('isError:', isError);
+  console.log('error:', JSON.stringify(error, null, 2));
+  console.log('Full response:', JSON.stringify(response, null, 2));
+  console.log('Task data:', response?.data);
+  console.log('==========================================');
 
   const handleDelete = () => {
     Alert.alert('Delete Task', 'Are you sure you want to delete this task?', [
@@ -38,9 +48,34 @@ export const TaskDetailScreen = ({ route, navigation }: any) => {
     ]);
   };
 
-  if (isLoading) return <Loader />;
-  if (isError) return <ErrorView message="Failed to load task" />;
-  if (!task) return <ErrorView message="Task not found" />;
+  if (isLoading) {
+    console.log('Showing loader...');
+    return <Loader />;
+  }
+
+  if (isError) {
+    console.log('Showing error view. Error details:', error);
+    return <ErrorView message="Failed to load task" />;
+  }
+
+  // Handle the case where data might still be wrapped in {task: {...}}
+  let task = response?.data;
+
+  // If the data is wrapped, unwrap it
+  if (task && 'task' in task && !task.title) {
+    console.log('Unwrapping task from response.data.task');
+    task = (task as any).task;
+  }
+
+  console.log('Final task object:', task);
+  console.log('Task title:', task?.title);
+  console.log('Task priority:', task?.priority);
+  console.log('Task status:', task?.status);
+
+  if (!task || !task.title) {
+    console.log('No valid task found in response');
+    return <ErrorView message="Task not found" />;
+  }
 
   const getPriorityColor = () => {
     switch (task.priority) {
@@ -57,7 +92,7 @@ export const TaskDetailScreen = ({ route, navigation }: any) => {
     switch (task.status) {
       case 'completed':
         return colors.statusCompleted;
-      case 'in_progress':
+      case 'in-progress':
         return colors.statusInProgress;
       case 'todo':
         return colors.statusTodo;
@@ -75,18 +110,18 @@ export const TaskDetailScreen = ({ route, navigation }: any) => {
             backgroundColor: getPriorityColor(),
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.xs,
-            borderRadius: spacing.xs,
+            borderRadius: spacing.sm,
             alignSelf: 'flex-start',
             marginBottom: spacing.md,
           },
         ]}>
         <Text style={[typography.caption, { color: colors.textInverse }]}>
-          {task.priority.toUpperCase()} PRIORITY
+          {(task.priority || 'unknown').toUpperCase()} PRIORITY
         </Text>
       </View>
 
       <Text style={[typography.h1, { color: colors.text, marginBottom: spacing.md }]}>
-        {task.title}
+        {task.title || 'Untitled Task'}
       </Text>
 
       <View
@@ -96,13 +131,13 @@ export const TaskDetailScreen = ({ route, navigation }: any) => {
             backgroundColor: getStatusColor(),
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.sm,
-            borderRadius: spacing.xs,
+            borderRadius: spacing. sm,
             alignSelf: 'flex-start',
             marginBottom: spacing.lg,
-          },
+           },
         ]}>
         <Text style={[typography.bodySmall, { color: colors.textInverse }]}>
-          {task.status.replace('_', ' ').toUpperCase()}
+          {(task.status || 'unknown').replace('-', ' ').toUpperCase()}
         </Text>
       </View>
 
@@ -131,6 +166,9 @@ export const TaskDetailScreen = ({ route, navigation }: any) => {
         variant="danger"
         loading={isDeleting}
         disabled={!isOnline}
+        style={{
+          marginTop: spacing.md,
+         }}
       />
     </ScrollView>
   );

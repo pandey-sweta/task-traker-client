@@ -50,6 +50,16 @@ const baseQueryWithReauth: BaseQueryFn<
 > = async (args, api, extraOptions) => {
   let result = await baseQuery(args, api, extraOptions);
 
+  // Log all API errors for debugging
+  if (result.error) {
+    console.log('API Error:', {
+      url: typeof args === 'string' ? args : args.url,
+      status: result.error.status,
+      data: result.error.data,
+      error: result.error,
+    });
+  }
+
   if (result.error && result.error.status === 401) {
     const refreshToken = (api.getState() as RootState).auth.refreshToken;
 

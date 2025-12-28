@@ -22,7 +22,7 @@ export const TaskFilter: React.FC<TaskFilterProps> = ({
 }) => {
   const { colors, spacing, borderRadius, typography } = useTheme();
 
-  const statuses = ['all', 'todo', 'in_progress', 'completed'];
+  const statuses = ['all', 'todo', 'in-progress', 'completed'];
   const priorities = ['all', 'low', 'medium', 'high'];
 
   const renderFilterButton = (
@@ -50,7 +50,7 @@ export const TaskFilter: React.FC<TaskFilterProps> = ({
           typography.bodySmall,
           { color: selected ? colors.textInverse : colors.text },
         ]}>
-        {value.replace('_', ' ')}
+        {value.replace('-', ' ')}
       </Text>
     </TouchableOpacity>
   );

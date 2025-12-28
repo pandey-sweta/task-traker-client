@@ -50,8 +50,10 @@ export const RegisterScreen = ({ navigation }: any) => {
 
     try {
       const result = await register({ name, email, password }).unwrap();
-      dispatch(setCredentials(result));
+      // Backend returns: { success, message, data: { user, accessToken, refreshToken } }
+      dispatch(setCredentials(result.data));
     } catch (err) {
+      console.log('Register error details:', JSON.stringify(err, null, 2));
       // Error handled by RTK Query
     }
   };
@@ -111,7 +113,10 @@ export const RegisterScreen = ({ navigation }: any) => {
               { color: colors.error, marginBottom: spacing.md },
             ]}
           >
-            {(error as any)?.data?.message || 'Registration failed'}
+            {(error as any)?.data?.message ||
+             (error as any)?.error ||
+             (error as any)?.message ||
+             `Registration failed: ${(error as any)?.status || 'Unknown error'}`}
           </Text>
         )}
 

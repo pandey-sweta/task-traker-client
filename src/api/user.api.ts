@@ -23,6 +23,14 @@ export const userApi = baseApi.injectEndpoints({
     // Get user profile
     getProfile: builder.query<User, void>({
       query: () => '/api/user/profile',
+      transformResponse: (response: any) => {
+        console.log('getProfile RAW response:', JSON.stringify(response, null, 2));
+        // Backend returns {success: true, data: {user: {...}}}
+        if (response.data && response.data.user) {
+          return response.data.user;
+        }
+        return response.data;
+      },
       providesTags: ['User'], // FEATURE #3: Tag for cache
     }),
 

@@ -64,10 +64,13 @@ export const AddEditTaskScreen = ({ route, navigation }: any) => {
           description,
           priority,
         }).unwrap();
+        // Navigate back to TaskList (home screen) after successful update
+        navigation.navigate('TaskList');
       } else {
         await createTask({ title, description, priority }).unwrap();
+        // Go back for new task creation
+        navigation.goBack();
       }
-      navigation.goBack();
     } catch (err) {
       // Error handled by RTK Query
     }
@@ -141,7 +144,7 @@ export const AddEditTaskScreen = ({ route, navigation }: any) => {
         loading={isCreating || isUpdating}
       />
 
-      <Button title="Cancel" onPress={() => navigation.goBack()} variant="secondary" />
+      <Button title="Cancel" onPress={() => navigation.goBack()} variant="secondary" style={{ marginTop: spacing.md }}/>
     </ScrollView>
   );
 };

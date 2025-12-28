@@ -12,10 +12,16 @@ interface User {
   name: string;
 }
 
-interface AuthResponse {
+interface AuthData {
   accessToken: string;
   refreshToken: string;
   user: User;
+}
+
+interface AuthResponse {
+  success: boolean;
+  message: string;
+  data: AuthData;
 }
 
 interface LoginRequest {

@@ -62,7 +62,9 @@ export const TaskListScreen = ({ navigation }: any) => {
   }
 
   // FEATURE #10: Use data directly (no normalization)
-  const tasks = data?.tasks || [];
+  console.log('Tasks API response:', data);
+  const tasks = data?.data?.tasks || [];
+  console.log('Extracted tasks:', tasks);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -100,7 +102,11 @@ export const TaskListScreen = ({ navigation }: any) => {
           <View style={{ paddingHorizontal: spacing.md }}>
             <TaskItem
               task={item}
-              onPress={() => navigation.navigate('TaskDetail', { taskId: item.id })}
+              onPress={() => {
+                console.log('Navigating to TaskDetail with ID:', item.id);
+                console.log('Full task item:', item);
+                navigation.navigate('TaskDetail', { taskId: item.id });
+              }}
             />
           </View>
         )}

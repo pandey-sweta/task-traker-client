@@ -17,7 +17,12 @@ interface TaskItemProps {
 
 export const TaskItem: React.FC<TaskItemProps> = ({ task, onPress }) => {
   const { colors, spacing, borderRadius, typography } = useTheme();
-  const [toggleStatus] = useToggleTaskStatusMutation();
+  const [toggleStatus, { isLoading: isToggling, error: toggleError }] = useToggleTaskStatusMutation();
+
+  // Log any toggle errors
+  if (toggleError) {
+    console.log('Toggle error:', toggleError);
+  }
 
   const getPriorityColor = () => {
     switch (task.priority) {
@@ -34,16 +39,45 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onPress }) => {
     switch (task.status) {
       case 'completed':
         return colors.statusCompleted;
-      case 'in_progress':
+      case 'in-progress':
         return colors.statusInProgress;
       case 'todo':
         return colors.statusTodo;
     }
   };
 
-  const handleToggleStatus = () => {
-    // FEATURE #4: Optimistic update
-    toggleStatus({ id: task.id, currentStatus: task.status });
+  const handleToggleStatus = (e?: any) => {
+    console.log('🔵 handleToggleStatus called!');
+
+    if (e) {
+      console.log('🔵 Stopping propagation');
+      e.stopPropagation();
+    }
+
+    console.log('=== STATUS BADGE CLICKED ===');
+    console.log(`Current status: ${task.status}`);
+    console.log('Full task object:', task);
+
+    // Backend uses _id instead of id
+    const taskId = (task as any)._id || task.id;
+    console.log('Task ID:', taskId);
+
+    if (!taskId) {
+      console.error('❌ No task ID found!');
+      return;
+    }
+
+    console.log('🚀 Calling toggleStatus mutation...');
+
+    // FEATURE #4: Optimistic update - cycles through todo → in-progress → completed
+    toggleStatus({ id: taskId, currentStatus: task.status })
+      .unwrap()
+      .then(() => {
+        console.log('✅ Status toggle SUCCESS');
+      })
+      .catch((error) => {
+        console.log('❌ Status toggle FAILED:', error);
+      });
   };
 
   return (
@@ -74,19 +108,25 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onPress }) => {
           ]}>
           {task.title}
         </Text>
-        <TouchableOpacity onPress={handleToggleStatus}>
+        <TouchableOpacity
+          onPress={handleToggleStatus}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          activeOpacity={0.6}
+          style={{ marginLeft: 8 }}
+        >
           <View
             style={[
-              styles.statusBadge,
               {
                 backgroundColor: getStatusColor(),
                 paddingHorizontal: spacing.sm,
                 paddingVertical: spacing.xs,
                 borderRadius: borderRadius.sm,
+                minWidth: 60,
+                alignItems: 'center',
               },
             ]}>
             <Text style={[typography.caption, { color: colors.textInverse }]}>
-              {task.status.replace('_', ' ')}
+              {task.status.replace('-', ' ')}
             </Text>
           </View>
         </TouchableOpacity>

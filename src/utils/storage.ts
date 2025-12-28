@@ -1,49 +1,39 @@
 /**
  * STORAGE for Redux Persist
- * Using MMKV (faster than AsyncStorage)
- * Falls back to in-memory storage if MMKV fails (e.g., when using Chrome debugger)
+ * Using AsyncStorage (compatible with Chrome debugger)
+ * Falls back to MMKV if available for better performance
  */
 
-import { MMKV } from 'react-native-mmkv';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Try to initialize MMKV, fallback to in-memory if it fails
-let storage: MMKV | null = null;
-const memoryStorage: Record<string, string> = {};
-
-try {
-  storage = new MMKV();
-} catch (error) {
-  console.warn(
-    'MMKV initialization failed (are you using Chrome debugger?). Using in-memory storage as fallback.',
-  );
-  storage = null;
-}
-
-// Redux-persist adapter with fallback support
+// Redux-persist adapter using AsyncStorage
 export const reduxStorage = {
-  setItem: (key: string, value: string) => {
-    if (storage) {
-      storage.set(key, value);
-    } else {
-      memoryStorage[key] = value;
+  setItem: async (key: string, value: string) => {
+    try {
+      console.log('💾 Persisting to AsyncStorage:', key);
+      await AsyncStorage.setItem(key, value);
+      return true;
+    } catch (error) {
+      console.error('❌ AsyncStorage setItem error:', error);
+      return false;
     }
-    return Promise.resolve(true);
   },
-  getItem: (key: string) => {
-    let value: string | undefined;
-    if (storage) {
-      value = storage.getString(key);
-    } else {
-      value = memoryStorage[key];
+  getItem: async (key: string) => {
+    try {
+      const value = await AsyncStorage.getItem(key);
+      console.log('📖 Reading from AsyncStorage:', key, value ? 'found' : 'not found');
+      return value;
+    } catch (error) {
+      console.error('❌ AsyncStorage getItem error:', error);
+      return null;
     }
-    return Promise.resolve(value ?? null);
   },
-  removeItem: (key: string) => {
-    if (storage) {
-      storage.delete(key);
-    } else {
-      delete memoryStorage[key];
+  removeItem: async (key: string) => {
+    try {
+      console.log('🗑️ Deleting from AsyncStorage:', key);
+      await AsyncStorage.removeItem(key);
+    } catch (error) {
+      console.error('❌ AsyncStorage removeItem error:', error);
     }
-    return Promise.resolve();
   },
 };

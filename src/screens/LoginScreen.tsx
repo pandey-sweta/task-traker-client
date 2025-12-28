@@ -23,8 +23,8 @@ export const LoginScreen = ({ navigation }: any) => {
   const { colors, spacing, typography } = useTheme();
   const dispatch = useAppDispatch();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('john@example.com');
+  const [password, setPassword] = useState('password123');
   const [errors, setErrors] = useState({ email: '', password: '' });
 
   // FEATURE #5: RTK Query hook provides isLoading, isError, error
@@ -48,13 +48,20 @@ export const LoginScreen = ({ navigation }: any) => {
   };
 
   const handleLogin = async () => {
+    console.log("Login button pressed");
+
     if (!validate()) return;
+    console.log("Validation passed, attempting login...");
 
     try {
       const result = await login({ email, password }).unwrap();
-      dispatch(setCredentials(result));
+      console.log("Login result:", result);
+
+      // Backend returns: { success, message, data: { user, accessToken, refreshToken } }
+      dispatch(setCredentials(result.data));
       // Navigation handled by RootNavigator based on auth state
     } catch (err) {
+      console.log('Login error details:', JSON.stringify(err, null, 2));
       // Error handled by RTK Query
     }
   };
@@ -94,7 +101,10 @@ export const LoginScreen = ({ navigation }: any) => {
 
         {isError && (
           <Text style={[typography.error, { color: colors.error, marginBottom: spacing.md }]}>
-            {(error as any)?.data?.message || 'Login failed'}
+            {(error as any)?.data?.message ||
+             (error as any)?.error ||
+             (error as any)?.message ||
+             `Login failed: ${(error as any)?.status || 'Unknown error'}`}
           </Text>
         )}
 

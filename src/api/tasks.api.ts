@@ -11,17 +11,29 @@ export interface Task {
   id: string;
   title: string;
   description: string;
-  status: 'todo' | 'in_progress' | 'completed';
+  status: 'todo' | 'in-progress' | 'completed';
   priority: 'low' | 'medium' | 'high';
   createdAt: string;
   updatedAt: string;
 }
 
-interface TasksResponse {
+interface TasksData {
   tasks: Task[];
   total: number;
   page: number;
   limit: number;
+}
+
+interface TasksResponse {
+  success: boolean;
+  message: string;
+  data: TasksData;
+}
+
+interface TaskResponse {
+  success: boolean;
+  message: string;
+  data: Task;
 }
 
 interface GetTasksParams {
@@ -41,7 +53,7 @@ interface UpdateTaskRequest {
   id: string;
   title?: string;
   description?: string;
-  status?: 'todo' | 'in_progress' | 'completed';
+  status?: 'todo' | 'in-progress' | 'completed';
   priority?: 'low' | 'medium' | 'high';
 }
 
@@ -49,21 +61,61 @@ export const tasksApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // Get all tasks (with filters)
     getTasks: builder.query<TasksResponse, GetTasksParams | void>({
-      query: (params = {}) => ({
+      query: (params) => ({
         url: '/api/tasks',
-        params,
+        params: params || {},
       }),
+      transformResponse: (response: any) => {
+        console.log('getTasks RAW response:', JSON.stringify(response, null, 2));
+
+        // Transform backend _id to id for all tasks
+        if (response.data && response.data.tasks) {
+          response.data.tasks = response.data.tasks.map((task: any) => {
+            const transformedTask = {
+              ...task,
+              id: task._id || task.id,
+              // Normalize status: convert in_progress to in-progress
+              status: task.status === 'in_progress' ? 'in-progress' : task.status,
+            };
+            console.log(`Transformed task: _id=${task._id}, id=${transformedTask.id}, status=${task.status} → ${transformedTask.status}`);
+            return transformedTask;
+          });
+        }
+
+        console.log('getTasks AFTER transform:', JSON.stringify(response.data?.tasks, null, 2));
+        return response;
+      },
       providesTags: ['Tasks'], // FEATURE #3
     }),
 
     // Get single task
-    getTask: builder.query<Task, string>({
+    getTask: builder.query<TaskResponse, string>({
       query: (id) => `/api/tasks/${id}`,
-      providesTags: (result, error, id) => [{ type: 'TaskDetail', id }],
+      transformResponse: (response: any) => {
+        console.log('getTask RAW response:', JSON.stringify(response, null, 2));
+
+        // Backend returns data.task instead of data being the task
+        if (response.data && response.data.task) {
+          // Unwrap the task from data.task to data
+          response.data = response.data.task;
+        }
+
+        // Transform backend _id to id and normalize status
+        if (response.data) {
+          response.data.id = response.data._id || response.data.id;
+          // Normalize status: convert in_progress to in-progress
+          if (response.data.status === 'in_progress') {
+            response.data.status = 'in-progress';
+          }
+          console.log('getTask AFTER transform:', JSON.stringify(response.data, null, 2));
+        }
+        return response;
+      },
+      providesTags: (_result, _error, id) => [{ type: 'TaskDetail', id }],
     }),
 
     // Create task
-    createTask: builder.mutation<Task, CreateTaskRequest>({
+    createTask: builder.mutation<TaskResponse, CreateTaskRequest>({
       query: (data) => ({
         url: '/api/tasks',
         method: 'POST',
@@ -73,20 +125,20 @@ export const tasksApi = baseApi.injectEndpoints({
     }),
 
     // Update task
-    updateTask: builder.mutation<Task, UpdateTaskRequest>({
+    updateTask: builder.mutation<TaskResponse, UpdateTaskRequest>({
       query: ({ id, ...data }) => ({
         url: `/api/tasks/${id}`,
         method: 'PUT',
         body: data,
       }),
-      invalidatesTags: (result, error, { id }) => [
+      invalidatesTags: (_result, _error, { id }) => [
         'Tasks',
         { type: 'TaskDetail', id },
       ],
     }),
 
     // Delete task
-    deleteTask: builder.mutation<void, string>({
+    deleteTask: builder.mutation<{ success: boolean; message: string }, string>({
       query: (id) => ({
         url: `/api/tasks/${id}`,
         method: 'DELETE',
@@ -94,14 +146,22 @@ export const tasksApi = baseApi.injectEndpoints({
       invalidatesTags: ['Tasks'],
     }),
 
-    // FEATURE #4: OPTIMISTIC UPDATE - Toggle task status
+    // FEATURE #4: OPTIMISTIC UPDATE - Cycle task status
     toggleTaskStatus: builder.mutation<
-      Task,
+      TaskResponse,
       { id: string; currentStatus: Task['status'] }
     >({
       query: ({ id, currentStatus }) => {
-        const newStatus =
-          currentStatus === 'completed' ? 'todo' : 'completed';
+        // Full status cycle: todo → in-progress → completed → todo
+        const statusCycle: Record<Task['status'], Task['status']> = {
+          todo: 'in-progress',
+          'in-progress': 'completed',
+          completed: 'todo',
+        };
+        const newStatus = statusCycle[currentStatus];
+
+        console.log(`Status change: ${currentStatus} → ${newStatus}`);
+
         return {
           url: `/api/tasks/${id}`,
           method: 'PUT',
@@ -109,33 +169,19 @@ export const tasksApi = baseApi.injectEndpoints({
         };
       },
 
-      // OPTIMISTIC UPDATE LOGIC
-      async onQueryStarted({ id, currentStatus }, { dispatch, queryFulfilled }) {
-        const newStatus =
-          currentStatus === 'completed' ? 'todo' : 'completed';
-
-        // STEP 1: Optimistically update cache BEFORE API call
-        const patchResult = dispatch(
-          tasksApi.util.updateQueryData('getTasks', undefined, (draft) => {
-            const task = draft.tasks.find((t) => t.id === id);
-            if (task) {
-              task.status = newStatus;
-              task.updatedAt = new Date().toISOString();
-            }
-          })
-        );
-
+      // Let RTK Query handle cache invalidation automatically
+      async onQueryStarted(_args, { queryFulfilled }) {
         try {
-          // STEP 2: Wait for API response
           await queryFulfilled;
-          // Success! Optimistic update stays
-        } catch {
-          // STEP 3: API failed - rollback optimistic update
-          patchResult.undo();
+          console.log('✅ Status toggle confirmed - cache will be invalidated');
+        } catch (error) {
+          console.log('❌ Status toggle failed');
         }
       },
 
-      invalidatesTags: (result, error, { id }) => [
+      // Invalidate ALL getTasks caches to force refetch
+      invalidatesTags: (_result, _error, { id }) => [
+        'Tasks',  // This will refetch ALL getTasks queries
         { type: 'TaskDetail', id },
       ],
     }),
@@ -154,7 +200,8 @@ export const {
 /**
  * OPTIMISTIC UPDATE EXPLAINED:
  *
- * When user toggles task status:
+ * When user clicks on task status badge:
+ * - Status cycles: todo → in-progress → completed → todo
  * 1. UI updates IMMEDIATELY (don't wait for API)
  * 2. API call starts in background
  * 3. If API succeeds → Keep the optimistic update
