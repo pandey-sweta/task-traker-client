@@ -1,44 +1,59 @@
 /**
- * Sample React Native App
- * https://github.com/facebook/react-native
+ * ROOT APP COMPONENT
  *
- * @format
+ * Providers wrap order (from outside to inside):
+ * 1. Redux Provider (state management)
+ * 2. PersistGate (wait for persisted state)
+ * 3. ThemeProvider (theme context)
+ * 4. SafeAreaProvider (safe areas)
+ * 5. RootNavigator (navigation)
  */
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import React, { useEffect } from 'react';
+import { StatusBar, View, ActivityIndicator, StyleSheet } from 'react-native';
+import { Provider } from 'react-redux';
+import { PersistGate } from 'redux-persist/integration/react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { store, persistor } from './src/app/store';
+import { ThemeProvider } from './src/theme/ThemeProvider';
+import { RootNavigator } from './src/navigation/RootNavigator';
+import { OfflineBanner } from './src/components/common/OfflineBanner';
+import { setupNetworkListener } from './src/utils/network';
+
+// Simple loader for PersistGate (doesn't use theme)
+const SimpleLoader = () => (
+  <View style={styles.loaderContainer}>
+    <ActivityIndicator size="large" color="#007AFF" />
+  </View>
+);
 
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  useEffect(() => {
+    // Setup network listener for offline detection
+    setupNetworkListener();
+  }, []);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
+    <Provider store={store}>
+      <PersistGate loading={<SimpleLoader />} persistor={persistor}>
+        <ThemeProvider>
+          <SafeAreaProvider>
+            <StatusBar barStyle="default" />
+            <OfflineBanner />
+            <RootNavigator />
+          </SafeAreaProvider>
+        </ThemeProvider>
+      </PersistGate>
+    </Provider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  loaderContainer: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
   },
 });
 

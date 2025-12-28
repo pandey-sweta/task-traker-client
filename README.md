@@ -1,97 +1,402 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# TaskTraker - Production React Native App
 
-# Getting Started
+A complete **Task Management** app built with React Native, showcasing **all 10 advanced RTK Query features**.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+---
 
-## Step 1: Start Metro
+## 🚀 Tech Stack
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+- **React Native** (CLI)
+- **TypeScript**
+- **Redux Toolkit + RTK Query**
+- **React Navigation v6**
+- **React Native MMKV** (fast storage)
+- **NetInfo** (offline detection)
+- **Redux Persist** (state persistence)
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+---
 
-```sh
-# Using npm
-npm start
+## ✅ RTK Query Features Implemented
 
-# OR using Yarn
-yarn start
+| # | Feature | Implementation Location |
+|---|---------|------------------------|
+| 1 | **Automatic Caching** | `baseApi.ts` - `keepUnusedDataFor: 60` |
+| 2 | **Request Deduplication** | Automatic in all queries |
+| 3 | **Cache Invalidation** | `tasks.api.ts` - `invalidatesTags` |
+| 4 | **Optimistic Updates** | `tasks.api.ts` - `toggleTaskStatus` mutation |
+| 5 | **Loading/Error/Success States** | All screens - `isLoading, isError, error` |
+| 6 | **Background Refetch** | `baseApi.ts` - `refetchOnFocus, refetchOnReconnect` |
+| 7 | **Polling** | `TaskListScreen.tsx` - `pollingInterval: 30000` |
+| 8 | **Authentication Handling** | `baseApi.ts` - JWT + auto token refresh on 401 |
+| 9 | **Endpoint Injection** | `auth.api.ts`, `user.api.ts`, `tasks.api.ts` |
+| 10 | **No Normalization** | All endpoints use server response directly |
+
+---
+
+## 📦 Installation
+
+### 1. Install Dependencies
+
+```bash
+npm install
+# or
+yarn install
 ```
 
-## Step 2: Build and run your app
+### 2. Install iOS Pods (iOS only)
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+```bash
+cd ios && pod install && cd ..
+```
+
+### 3. Configure API URL
+
+Edit `.env`:
+
+```env
+API_BASE_URL=https://your-backend-url.com
+```
+
+---
+
+## 🏃 Run the App
 
 ### Android
 
-```sh
-# Using npm
+```bash
 npm run android
-
-# OR using Yarn
-yarn android
 ```
 
 ### iOS
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+```bash
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+---
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+## 📁 Project Structure
 
-## Step 3: Modify your app
+```
+src/
+├── api/                    # RTK Query API layer
+│   ├── baseApi.ts         # Core RTK Query setup (token refresh, caching)
+│   ├── auth.api.ts        # Authentication endpoints
+│   ├── user.api.ts        # User profile endpoints
+│   └── tasks.api.ts       # Tasks CRUD + optimistic updates
+│
+├── app/                    # Redux store configuration
+│   ├── store.ts           # Redux store with persistence
+│   └── hooks.ts           # Typed Redux hooks
+│
+├── features/               # Redux slices
+│   ├── auth/
+│   │   └── auth.slice.ts  # Auth state (tokens, user)
+│   └── ui/
+│       └── ui.slice.ts    # UI state (theme, online status)
+│
+├── screens/                # App screens
+│   ├── LoginScreen.tsx
+│   ├── RegisterScreen.tsx
+│   ├── TaskListScreen.tsx     # Shows polling, filters, caching
+│   ├── TaskDetailScreen.tsx
+│   ├── AddEditTaskScreen.tsx
+│   └── ProfileScreen.tsx
+│
+├── components/
+│   ├── common/             # Reusable components
+│   │   ├── Button.tsx
+│   │   ├── Input.tsx
+│   │   ├── Loader.tsx
+│   │   ├── ErrorView.tsx
+│   │   └── OfflineBanner.tsx
+│   └── tasks/              # Task-specific components
+│       ├── TaskItem.tsx
+│       └── TaskFilter.tsx
+│
+├── navigation/             # Navigation structure
+│   ├── RootNavigator.tsx  # Auth/App switcher
+│   ├── AuthNavigator.tsx  # Login/Register
+│   └── AppNavigator.tsx   # Main app tabs
+│
+├── theme/                  # Theme system
+│   ├── colors.ts          # Light/dark colors
+│   ├── spacing.ts         # Spacing scale
+│   ├── typography.ts      # Text styles
+│   └── ThemeProvider.tsx  # Theme context
+│
+└── utils/                  # Utilities
+    ├── responsive.ts      # Responsive scaling
+    ├── storage.ts         # MMKV wrapper
+    └── network.ts         # Network detection
+```
 
-Now that you have successfully run the app, let's make changes!
+---
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+## 🎯 Key Features
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+### 1️⃣ Automatic Caching
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+```typescript
+// First call - fetches from API
+const { data } = useGetTasksQuery();
 
-## Congratulations! :tada:
+// Second call (same component or different) - uses cache
+const { data } = useGetTasksQuery();
+```
 
-You've successfully run and modified your React Native App. :partying_face:
+### 2️⃣ Request Deduplication
 
-### Now what?
+If 10 components call `useGetTasksQuery()` simultaneously, only **1 API request** is made.
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+### 3️⃣ Cache Invalidation
 
-# Troubleshooting
+```typescript
+createTask: builder.mutation({
+  query: (data) => ({ url: '/api/tasks', method: 'POST', body: data }),
+  invalidatesTags: ['Tasks'], // ← Refetch tasks list automatically
+})
+```
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+### 4️⃣ Optimistic Updates
 
-# Learn More
+```typescript
+// UI updates IMMEDIATELY (before API call)
+const [toggleStatus] = useToggleTaskStatusMutation();
+toggleStatus({ id: '123', currentStatus: 'todo' });
+// ↑ Task shows as 'completed' instantly
+// If API fails → automatic rollback
+```
 
-To learn more about React Native, take a look at the following resources:
+See `src/api/tasks.api.ts` for full implementation.
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+### 5️⃣ Loading/Error States
+
+```typescript
+const { data, isLoading, isError, error } = useGetTasksQuery();
+
+if (isLoading) return <Loader />;
+if (isError) return <ErrorView error={error} />;
+return <TaskList tasks={data.tasks} />;
+```
+
+### 6️⃣ Background Refetch
+
+```typescript
+// baseApi.ts
+refetchOnFocus: true,      // Refetch when app comes from background
+refetchOnReconnect: true,  // Refetch when internet reconnects
+```
+
+### 7️⃣ Polling
+
+```typescript
+// Auto-refresh every 30 seconds
+const { data } = useGetTasksQuery(undefined, {
+  pollingInterval: 30000,
+});
+```
+
+See `src/screens/TaskListScreen.tsx`.
+
+### 8️⃣ Authentication (JWT + Refresh Token)
+
+```typescript
+// baseQueryWithReauth in baseApi.ts
+1. API call fails with 401
+2. Call /api/auth/refresh-token
+3. Get new accessToken
+4. Retry original request
+5. If refresh fails → logout
+```
+
+See `src/api/baseApi.ts`.
+
+### 9️⃣ Endpoint Injection
+
+```typescript
+// baseApi.ts - empty endpoints
+export const baseApi = createApi({
+  endpoints: () => ({}),
+});
+
+// auth.api.ts - inject auth endpoints
+export const authApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    login: builder.mutation({ ... }),
+  }),
+});
+```
+
+### 🔟 No Normalization
+
+Server response used directly:
+
+```typescript
+// API returns: { tasks: [...] }
+const { data } = useGetTasksQuery();
+data.tasks.map(task => <TaskItem task={task} />);
+// ↑ No need for selectors or entity adapters
+```
+
+---
+
+## 🌐 Offline Support
+
+### How It Works
+
+1. **Online:** All operations work normally
+2. **Offline:**
+   - ✅ **READ** - Uses RTK Query cache
+   - ❌ **WRITE** - Disabled (shows error)
+3. **Reconnect:** Auto-refetches fresh data
+
+### Implementation
+
+```typescript
+// Network detection
+const isOnline = useAppSelector((state) => state.ui.isOnline);
+
+// Disable mutations when offline
+<Button disabled={!isOnline} />
+
+// Show offline banner
+{!isOnline && <OfflineBanner />}
+```
+
+See `src/utils/network.ts`.
+
+---
+
+## 🎨 Theme System
+
+Toggle between **light** and **dark** mode:
+
+```typescript
+const { colors, spacing, typography } = useTheme();
+
+<View style={{ backgroundColor: colors.background, padding: spacing.md }}>
+  <Text style={[typography.h1, { color: colors.text }]}>
+    Hello World
+  </Text>
+</View>
+```
+
+Theme persists across app restarts.
+
+---
+
+## 🔐 API Endpoints
+
+Replace with your actual backend:
+
+```typescript
+POST   /api/auth/register
+POST   /api/auth/login
+POST   /api/auth/refresh-token
+POST   /api/auth/logout
+
+GET    /api/user/profile
+PUT    /api/user/profile
+DELETE /api/user/profile
+
+GET    /api/tasks
+POST   /api/tasks
+GET    /api/tasks/:id
+PUT    /api/tasks/:id
+DELETE /api/tasks/:id
+```
+
+---
+
+## 🧪 Testing the App
+
+### Test Optimistic Updates
+
+1. Go to **Task List**
+2. Tap on task status badge
+3. Notice **instant UI update** (before API response)
+4. If API fails → rollback happens automatically
+
+### Test Offline Mode
+
+1. Turn off internet
+2. Navigate through app (uses cache)
+3. Try to create task → shows error
+4. Turn on internet → data auto-refreshes
+
+### Test Polling
+
+1. Open **Task List**
+2. Wait 30 seconds → automatic refresh
+3. Check console for refetch logs
+
+### Test Token Refresh
+
+1. Login
+2. Wait for token to expire (or modify expiry)
+3. Make any API call
+4. Token refreshes automatically (check console logs)
+
+---
+
+## 📚 Learn More
+
+### RTK Query Documentation
+
+- [RTK Query Overview](https://redux-toolkit.js.org/rtk-query/overview)
+- [Caching Behavior](https://redux-toolkit.js.org/rtk-query/usage/cache-behavior)
+- [Optimistic Updates](https://redux-toolkit.js.org/rtk-query/usage/optimistic-updates)
+
+### Key Files to Study
+
+1. **src/api/baseApi.ts** - Core RTK Query setup
+2. **src/api/tasks.api.ts** - Optimistic updates
+3. **src/screens/TaskListScreen.tsx** - Polling, filters
+4. **src/app/store.ts** - Redux persistence
+
+---
+
+## 🛠️ Scripts
+
+```bash
+npm run android          # Run Android
+npm run ios              # Run iOS
+npm start                # Start Metro bundler
+npm run typecheck        # TypeScript check
+npm run lint             # ESLint
+```
+
+---
+
+## 📝 Notes
+
+- **Dependencies must be installed** before running
+- **iOS:** Run `pod install` after npm install
+- **API URL:** Configure in `.env` file
+- **Android:** May need to run `adb reverse tcp:3000 tcp:3000` for localhost APIs
+
+---
+
+## 🎓 Interview-Ready Code
+
+This project demonstrates:
+
+✅ Production-grade architecture
+✅ Type-safe TypeScript
+✅ Advanced RTK Query patterns
+✅ Offline-first approach
+✅ Clean component design
+✅ Proper error handling
+✅ Performance optimization
+✅ Modern React patterns
+
+---
+
+## 📄 License
+
+MIT
+
+---
+
+**Built with ❤️ as a showcase of RTK Query advanced features**
